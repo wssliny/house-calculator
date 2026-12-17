@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二套购房测算器 · 首付 / 月供 / 税费</title>
+<style>
+  :root{
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --ink:#1b2431;
+    --ink-2:#5b6a7d;
+    --line:#e3e8ee;
+    --brand:#0f7b6c;
+    --brand-2:#0b5f54;
+    --brand-soft:#e6f4f1;
+    --warn:#b4560f;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    position:sticky;top:0;z-index:10;
+    background:rgba(255,255,255,.92);
+    backdrop-filter:saturate(1.4) blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .bar{
+    max-width:1080px;margin:0 auto;padding:14px 20px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .logo{
+    width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--brand),#17a08c);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .logo svg{width:17px;height:17px}
+  .bar h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
+  .bar .tag{
+    font-size:12px;color:var(--brand-2);background:var(--brand-soft);
+    padding:2px 8px;border-radius:999px;
+  }
+  main{max-width:1080px;margin:0 auto;padding:22px 20px 56px}
+  .grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:18px 18px 20px;box-shadow:var(--shadow);
+  }
+  .card h2{
+    font-size:14px;margin:0 0 14px;font-weight:600;color:var(--ink);
+    display:flex;align-items:center;gap:8px;
+  }
+  .card h2::before{
+    content:"";width:3px;height:14px;border-radius:2px;background:var(--brand);
+  }
+
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .label span:first-child{font-size:13px;color:var(--ink-2)}
+  .label span:last-child{font-size:13px;color:var(--ink);font-weight:600}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  .inputwrap input[type="number"]{
+    width:100%;padding:10px 58px 10px 12px;font-size:15px;
+    border:1px solid var(--line);border-radius:10px;background:#fbfcfd;
+    color:var(--ink);font-family:inherit;outline:none;
+  }
+  .inputwrap input[type="number"]:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(15,123,108,.1)}
+  .unit{position:absolute;right:12px;font-size:12px;color:var(--ink-2);pointer-events:none}
+  input[type="range"]{
+    width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;
+    background:linear-gradient(to right,var(--brand) 0%,var(--brand) var(--p,15%),#e6eaef var(--p,15%),#e6eaef 100%);
+    outline:none;margin:10px 0 2px;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:#fff;border:2px solid var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.15);cursor:pointer;
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    flex:1 1 auto;min-width:0;text-align:center;padding:8px 10px;font-size:13px;
+    border:1px solid var(--line);border-radius:10px;background:#fbfcfd;color:var(--ink-2);
+    cursor:pointer;user-select:none;transition:.15s;
+  }
+  .chip:hover{border-color:#c9d3dd}
+  .chip.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-2);font-weight:600}
+
+  .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+  @media (max-width:640px){.kpis{grid-template-columns:1fr 1fr}}
+  .kpi{
+    background:#fbfcfd;border:1px solid var(--line);border-radius:14px;padding:14px;
+  }
+  .kpi.hero{background:linear-gradient(160deg,#0f7b6c,#0b5f54);border-color:transparent;color:#fff}
+  .kpi .k{font-size:12px;color:var(--ink-2);margin-bottom:4px}
+  .kpi.hero .k{color:rgba(255,255,255,.78)}
+  .kpi .v{font-size:22px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+  .kpi .v small{font-size:12px;font-weight:500;margin-left:2px;opacity:.7}
+  .kpi .s{font-size:12px;color:var(--ink-2);margin-top:4px}
+  .kpi.hero .s{color:rgba(255,255,255,.72)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left;color:var(--ink-2);font-weight:400}
+  thead th{color:var(--ink-2);font-weight:500;font-size:12.5px;background:#fbfcfd}
+  tbody tr:last-child td{border-bottom:none}
+  tr.total td{font-weight:700;color:var(--ink);background:var(--brand-soft)}
+  tr.total td:first-child{color:var(--brand-2)}
+
+  .note{
+    margin-top:16px;font-size:12.5px;color:var(--ink-2);line-height:1.75;
+    border-top:1px dashed var(--line);padding-top:12px;
+  }
+  .note b{color:var(--warn);font-weight:600}
+  .foot{max-width:1080px;margin:0 auto;padding:0 20px 40px;font-size:12px;color:#8a97a6;text-align:center}
+  .seg{display:flex;gap:0;background:#f1f4f7;border-radius:10px;padding:3px;margin-bottom:14px}
+  .seg div{
+    flex:1;text-align:center;padding:7px 6px;font-size:13px;border-radius:8px;color:var(--ink-2);cursor:pointer;
+  }
+  .seg div.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5h4v5"/>
+      </svg>
+    </div>
+    <h1>二套购房测算器</h1>
+    <span class="tag">首付 · 月供 · 税费</span>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+
+    <!-- ===== 参数区 ===== -->
+    <section class="card">
+      <h2>购房参数</h2>
+
+      <div class="field">
+        <div class="label"><span>成交总价</span><span id="vPrice">75.0 万</span></div>
+        <div class="inputwrap">
+          <input id="price" type="number" value="75" step="0.5" min="1">
+          <span class="unit">万元</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>首付比例</span><span id="vDown">15%</span></div>
+        <input id="downRange" type="range" min="15" max="60" step="1" value="15" style="--p:15%">
+        <div class="chips" style="margin-top:10px">
+          <div class="chip on" data-down="15">15%</div>
+          <div class="chip" data-down="20">20%</div>
+          <div class="chip" data-down="30">30%</div>
+          <div class="chip" data-down="40">40%</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>贷款年利率</span><span id="vRate">3.50%</span></div>
+        <div class="inputwrap">
+          <input id="rate" type="number" value="3.5" step="0.05" min="0.5" max="15">
+          <span class="unit">%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>贷款年限</span><span id="vTerm">30 年</span></div>
+        <div class="chips">
+          <div class="chip" data-term="20">20年</div>
+          <div class="chip on" data-term="30">30年</div>
+          <div class="chip" data-term="40">40年</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>建筑面积</span><span id="vArea">100 ㎡</span></div>
+        <div class="inputwrap">
+          <input id="area" type="number" value="100" step="1" min="10">
+          <span class="unit">㎡</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label"><span>所在楼层（维修资金档位）</span><span id="vFloor">13层以上</span></div>
+        <div class="chips">
+          <div class="chip" data-floor="37.5">7层及以下</div>
+          <div class="chip" data-floor="42.5">8–12层</div>
+          <div class="chip on" data-floor="45">13层以上</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 结果区 ===== -->
+    <div>
+      <section class="card" style="margin-bottom:18px">
+        <h2>核心结果</h2>
+
+        <div class="seg" id="methodSeg">
+          <div class="on" data-method="benxi">等额本息</div>
+          <div data-method="benjin">等额本金</div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi">
+            <div class="k"><span>首付房款</span></div>
+            <div class="v"><span id="rDown">11.25</span><small>万</small></div>
+            <div class="s"><span id="rDownSub">占总价 15%</span></div>
+          </div>
+          <div class="kpi hero">
+            <div class="k"><span>月供</span></div>
+            <div class="v"><span id="rMonth">2,863</span><small>元</small></div>
+            <div class="s"><span id="rMonthSub">等额本息 · 360期</span></div>
+          </div>
+          <div class="kpi">
+            <div class="k"><span>贷款金额</span></div>
+            <div class="v"><span id="rLoan">63.75</span><small>万</small></div>
+            <div class="s"><span id="rLoanSub">年利率 3.50%</span></div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>项目</th><th>金额（元）</th></tr>
+          </thead>
+          <tbody id="costBody"></tbody>
+        </table>
+
+        <div class="note">
+          月供按输入利率测算，未含提前还款、浮动利率调整与银行审批差异；
+          <b>契税按家庭二套优惠口径</b>（≤140㎡ 1%，>140㎡ 2%）；
+          维修资金按茂名分档标准（7层及以下 37.5 元/㎡、8–12层 42.5 元/㎡、13层以上 45 元/㎡）估算；
+          二手房另有中介费、评估费、个税/增值税（通常由卖方承担，以合同约定为准）。以上均为估算，实际以银行、税务与公积金中心核定为准。
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>还款拆解（前 5 年）</h2>
+        <table>
+          <thead>
+            <tr><th>年份</th><th>当年还款（元）</th><th>其中本金（元）</th><th>其中利息（元）</th><th>年末剩余本金（元）</th></tr>
+          </thead>
+          <tbody id="yearBody"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="foot"><span>本页为本地静态页面，所有计算在浏览器内完成，不上传任何数据</span></div>
+
+<script>
+(function(){
+  var state = {
+    price: 750000,
+    downPct: 15,
+    rate: 3.5,
+    term: 30,
+    area: 100,
+    fundPerSqm: 45,
+    method: 'benxi'
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function fmt(n){
+    return Math.round(n).toLocaleString('zh-CN');
+  }
+  function wan(n){
+    return (n/10000).toFixed(2).replace(/\.00$/,'');
+  }
+  function months(){
+    return state.term * 12;
+  }
+
+  // 月供：等额本息 / 等额本金首月
+  function monthly(benxi){
+    var loan = state.price * (1 - state.downPct/100);
+    var r = state.rate/100/12;
+    var n = months();
+    if(benxi){
+      if(r === 0) return loan/n;
+      var f = Math.pow(1+r, n);
+      return loan * r * f / (f - 1);
+    }
+    return loan/n + loan*r;
+  }
+
+  function schedule(){
+    var loan = state.price * (1 - state.downPct/100);
+    var r = state.rate/100/12;
+    var n = months();
+    var rows = [];
+    var balance = loan;
+    var pay, principal, interest;
+    if(state.method === 'benxi'){
+      pay = monthly(true);
+      for(var m = 1; m <= n; m++){
+        interest = balance * r;
+        principal = pay - interest;
+        if(m === n){ principal = balance; }
+        balance = Math.max(0, balance - principal);
+        rows.push({m:m, pay:principal+interest, principal:principal, interest:interest, balance:balance});
+      }
+    } else {
+      var fixedPrincipal = loan/n;
+      for(var k = 1; k <= n; k++){
+        interest = balance * r;
+        principal = fixedPrincipal;
+        if(k === n){ principal = balance; }
+        balance = Math.max(0, balance - principal);
+        rows.push({m:k, pay:principal+interest, principal:principal, interest:interest, balance:balance});
+      }
+    }
+    return rows;
+  }
+
+  function render(){
+    var price = state.price;
+    var downAmount = price * state.downPct/100;
+    var loan = price - downAmount;
+
+    // 契税（二套优惠）
+    var deedRate = state.area <= 140 ? 0.01 : 0.02;
+    var deed = price * deedRate;
+    var fund = state.area * state.fundPerSqm;
+    var registration = 80;
+    var total = downAmount + deed + fund + registration;
+
+    $('vPrice').textContent = (price/10000).toFixed(1) + ' 万';
+    $('vDown').textContent = state.downPct + '%';
+    $('vRate').textContent = state.rate.toFixed(2) + '%';
+    $('vTerm').textContent = state.term + ' 年';
+    $('vArea').textContent = state.area + ' ㎡';
+
+    $('rDown').textContent = wan(downAmount);
+    $('rDownSub').textContent = '占总价 ' + state.downPct + '%';
+    $('rLoan').textContent = wan(loan);
+    $('rLoanSub').textContent = '年利率 ' + state.rate.toFixed(2) + '%';
+
+    var pay = monthly(true);
+    if(state.method === 'benxi'){
+      $('rMonth').textContent = fmt(pay);
+      $('rMonthSub').textContent = '等额本息 · ' + months() + '期';
+    } else {
+      $('rMonth').textContent = fmt(monthly(false));
+      $('rMonthSub').textContent = '等额本金首月 · 逐月递减';
+    }
+
+    var rows = [
+      ['首付房款', downAmount],
+      ['契税（' + (deedRate*100).toFixed(0) + '%）', deed],
+      ['住宅专项维修资金', fund],
+      ['登记费（估）', registration]
+    ];
+    var html = '';
+    for(var i = 0; i < rows.length; i++){
+      html += '<tr><td>' + rows[i][0] + '</td><td>' + fmt(rows[i][1]) + '</td></tr>';
+    }
+    html += '<tr class="total"><td>前期现金合计</td><td>' + fmt(total) + '</td></tr>';
+    $('costBody').innerHTML = html;
+
+    // 前5年
+    var sch = schedule();
+    var yh = '';
+    for(var y = 1; y <= 5; y++){
+      var start = (y-1)*12;
+      var seg = sch.slice(start, start+12);
+      if(!seg.length) break;
+      var p = 0, it = 0, paid = 0;
+      for(var j = 0; j < seg.length; j++){ p += seg[j].principal; it += seg[j].interest; paid += seg[j].pay; }
+      var endBal = seg[seg.length-1].balance;
+      yh += '<tr><td>第 ' + y + ' 年</td><td>' + fmt(paid) + '</td><td>' + fmt(p) + '</td><td>' + fmt(it) + '</td><td>' + fmt(endBal) + '</td></tr>';
+    }
+    $('yearBody').innerHTML = yh;
+  }
+
+  // ---- 交互 ----
+  var priceEl = $('price');
+  priceEl.addEventListener('input', function(){
+    var v = parseFloat(priceEl.value);
+    state.price = isNaN(v) || v <= 0 ? 0 : v * 10000;
+    render();
+  });
+
+  var downRange = $('downRange');
+  downRange.addEventListener('input', function(){
+    state.downPct = parseInt(downRange.value, 10);
+    downRange.style.setProperty('--p', state.downPct + '%');
+    syncChips('data-down', String(state.downPct));
+    render();
+  });
+
+  var rateEl = $('rate');
+  rateEl.addEventListener('input', function(){
+    var v = parseFloat(rateEl.value);
+    state.rate = isNaN(v) ? 0 : v;
+    render();
+  });
+
+  var areaEl = $('area');
+  areaEl.addEventListener('input', function(){
+    var v = parseFloat(areaEl.value);
+    state.area = isNaN(v) || v <= 0 ? 0 : v;
+    render();
+  });
+
+  function syncChips(attr, val){
+    var chips = document.querySelectorAll('.chip[' + attr + ']');
+    for(var i = 0; i < chips.length; i++){
+      chips[i].classList.toggle('on', chips[i].getAttribute(attr) === val);
+    }
+  }
+
+  document.querySelectorAll('.chip[data-down]').forEach(function(c){
+    c.addEventListener('click', function(){
+      state.downPct = parseInt(c.getAttribute('data-down'), 10);
+      downRange.value = state.downPct;
+      downRange.style.setProperty('--p', state.downPct + '%');
+      syncChips('data-down', String(state.downPct));
+      render();
+    });
+  });
+
+  document.querySelectorAll('.chip[data-term]').forEach(function(c){
+    c.addEventListener('click', function(){
+      state.term = parseInt(c.getAttribute('data-term'), 10);
+      syncChips('data-term', String(state.term));
+      render();
+    });
+  });
+
+  document.querySelectorAll('.chip[data-floor]').forEach(function(c){
+    c.addEventListener('click', function(){
+      state.fundPerSqm = parseFloat(c.getAttribute('data-floor'));
+      var txt = c.textContent.trim();
+      $('vFloor').textContent = txt;
+      syncChips('data-floor', String(state.fundPerSqm));
+      render();
+    });
+  });
+
+  document.querySelectorAll('#methodSeg div').forEach(function(d){
+    d.addEventListener('click', function(){
+      state.method = d.getAttribute('data-method');
+      document.querySelectorAll('#methodSeg div').forEach(function(x){ x.classList.remove('on'); });
+      d.classList.add('on');
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
